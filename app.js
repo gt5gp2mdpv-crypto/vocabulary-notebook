@@ -568,11 +568,11 @@ function renderWordList() {
   list.innerHTML = words.map((w) => `
     <div class="flip-card" data-id="${w.id}">
       <div class="flip-inner">
-        <button class="flip-face flip-front" type="button">
+        <div class="flip-face flip-front">
           <span class="flip-term">${esc(w.term)}</span>
           <button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button>
           <span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span>
-        </button>
+        </div>
         <div class="flip-face flip-back">
           <span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span>
           <span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span>
@@ -935,6 +935,8 @@ function renderTestQuestion() {
   Test.startTime = performance.now();
   startTimer();
   updateMissCounter();
+  // 単語切り替わり時に自動読み上げ（毎回）
+  speakEnglish(item.word.term);
 }
 
 // テスト中の「わからなかった／一部」カウンタ表示を更新
@@ -1013,8 +1015,7 @@ function revealAnswer() {
   if (Test.paused) return; // 一時停止中は操作不可
   Test.revealed = true;
   $("answerPanel").classList.remove("hidden");
-  // 意味確認後は発音ボタンを非表示
-  $("testSpeakButton").classList.add("hidden");
+  // 意味確認後も発音ボタンは表示し続ける
 }
 
 /* -------------------------------------------------------------------------
