@@ -80,6 +80,30 @@ function showToast(msg, duration = 2600) {
 }
 
 /* -------------------------------------------------------------------------
+ * 発音（Web Speech API）
+ * ------------------------------------------------------------------------- */
+let currentUtterance = null;
+
+function speakEnglish(text) {
+  if (!text) return;
+  if (!("speechSynthesis" in window)) {
+    showToast("このブラウザでは発音に対応していません");
+    return;
+  }
+  // 直前の発音を中断して重なりを防ぐ
+  window.speechSynthesis.cancel();
+  currentUtterance = new SpeechSynthesisUtterance(String(text));
+  currentUtterance.lang = "en-US";
+  // 英語音声を優先して選択（なければ既定音声にフォールバック）
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find((v) => v.lang.startsWith("en"));
+  if (enVoice) currentUtterance.voice = enVoice;
+  currentUtterance.rate = 1.0;
+  currentUtterance.pitch = 1.0;
+  window.speechSynthesis.speak(currentUtterance);
+}
+
+/* -------------------------------------------------------------------------
  * IndexedDB データ層
  * ------------------------------------------------------------------------- */
 const db = {
@@ -546,6 +570,7 @@ function renderWordList() {
       <div class="flip-inner">
         <button class="flip-face flip-front" type="button">
           <span class="flip-term">${esc(w.term)}</span>
+          <button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button>
           <span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span>
         </button>
         <div class="flip-face flip-back">
@@ -561,6 +586,12 @@ function bindWordList() {
   $("cardList").addEventListener("click", (e) => {
     const card = e.target.closest(".flip-card");
     if (!card) return;
+    const speakerBtn = e.target.closest(".speaker-button");
+    if (speakerBtn) {
+      e.stopPropagation();
+      speakEnglish(speakerBtn.dataset.term || "");
+      return;
+    }
     const editBtn = e.target.closest('[data-act="edit"]');
     if (editBtn) return addNewWord(card.dataset.id);
     card.classList.toggle("flipped");
@@ -892,6 +923,15 @@ function renderTestQuestion() {
   $("testMeaning").textContent = item.word.meaning || "（意味なし）";
   $("answerPanel").classList.add("hidden");
   $("revealButton").disabled = false;
+  // 意味確認前のみ発音ボタンを表示・有効化
+  const speakBtn = $("testSpeakButton");
+  speakBtn.dataset.term = item.word.term;
+  speakBtn.disabled = false;
+  speakBtn.classList.remove("hidden");
+  speakBtn.onclick = (e) => {
+    e.stopPropagation();
+    speakEnglish(speakBtn.dataset.term || "");
+  };
   Test.startTime = performance.now();
   startTimer();
   updateMissCounter();
@@ -973,6 +1013,8 @@ function revealAnswer() {
   if (Test.paused) return; // 一時停止中は操作不可
   Test.revealed = true;
   $("answerPanel").classList.remove("hidden");
+  // 意味確認後は発音ボタンを非表示
+  $("testSpeakButton").classList.add("hidden");
 }
 
 /* -------------------------------------------------------------------------

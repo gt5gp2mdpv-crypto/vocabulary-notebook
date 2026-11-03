@@ -949,6 +949,43 @@ p {
   margin-top: 12px;
 }
 
+/* ===== 発音ボタン ===== */
+.speaker-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.speaker-button:hover {
+  background: var(--surface-2);
+}
+
+.speaker-button:active {
+  background: var(--line);
+}
+
+.speaker-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.test-term-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+
 .toast {
   position: fixed;
   left: 14px;
