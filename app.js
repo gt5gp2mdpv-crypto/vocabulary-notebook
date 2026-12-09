@@ -843,6 +843,26 @@ const Test = {
   pausedAt: 0       // 一時停止した時刻（performance.now基準）
 };
 
+// 重み付きランダムシャッフル（非復元抽出）
+// weightFn で各アイテムの重みを返す。重みが大きいほど先に選ばれやすく、
+// 毎回異なる順序になる（タスクキル後も同じ出題順にならない）。
+function weightedRandomShuffle(items, weightFn) {
+  const pool = items.map((item) => ({ item, weight: weightFn(item) }));
+  const result = [];
+  while (pool.length > 0) {
+    let total = 0;
+    for (const p of pool) total += p.weight;
+    let r = Math.random() * total;
+    let idx = 0;
+    for (let i = 0; i < pool.length; i++) {
+      r -= pool[i].weight;
+      if (r <= 0) { idx = i; break; }
+    }
+    result.push(pool.splice(idx, 1)[0].item);
+  }
+  return result;
+}
+
 function buildTestSequence() {
   let seq;
   if (Test.filter === "review") {
@@ -861,9 +881,41 @@ function buildTestSequence() {
   } else {
     seq = App.currentWords.slice();
     switch (Test.filter) {
-      case "low":
-        seq.sort((a, b) => (a.score || SCORE_INIT) - (b.score || SCORE_INIT));
+      case "low": {
+        // スコア帯別・重み付きランダム出題
+        // 帯A: score <= 1.0（苦手・すべて出題）、帯B: 1.0 < score <= 2.5（最大6語）、帯C: score > 2.5（最大4語）
+        const BAND_A_MAX = 1.0;
+        const BAND_B_MAX = 2.5;
+        const HIGH_B_TARGET = 6;
+        const HIGH_C_TARGET = 4;
+
+        const bands = { A: [], B: [], C: [] };
+        for (const w of seq) {
+          const s = w.score || SCORE_INIT;
+          if (s <= BAND_A_MAX) bands.A.push(w);
+          else if (s <= BAND_B_MAX) bands.B.push(w);
+          else bands.C.push(w);
+        }
+
+        const weight = (w) => SCORE_MAX - (w.score || SCORE_INIT) + SCORE_MIN;
+
+        const shuffledA = weightedRandomShuffle(bands.A, weight);
+        const shuffledB = weightedRandomShuffle(bands.B, weight);
+        const shuffledC = weightedRandomShuffle(bands.C, weight);
+
+        const takeB = Math.min(HIGH_B_TARGET, shuffledB.length);
+        const takeC = Math.min(HIGH_C_TARGET, shuffledC.length);
+
+        const combined = [
+          ...shuffledA,
+          ...shuffledB.slice(0, takeB),
+          ...shuffledC.slice(0, takeC)
+        ];
+
+        // 帯の境目がわからないよう、全体を再シャッフル
+        seq = weightedRandomShuffle(combined, () => 1.0);
         break;
+      }
       case "untested":
         seq.sort((a, b) => {
           const au = a.tested ? 1 : 0;
