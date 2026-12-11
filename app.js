@@ -882,12 +882,15 @@ function buildTestSequence() {
     seq = App.currentWords.slice();
     switch (Test.filter) {
       case "low": {
-        // スコア帯別・重み付きランダム出題
-        // 帯A: score <= 1.0（苦手・すべて出題）、帯B: 1.0 < score <= 2.5（最大6語）、帯C: score > 2.5（最大4語）
-        const BAND_A_MAX = 1.0;
+        // スコア帯別・重み付きランダム出題（合計20語を目指す）
+        // 帯A: score <= 0.8（最大14語）、帯B: 0.8 < score <= 2.5（最大4語）、帯C: score > 2.5（最大2語）
+        // 不足分は A → B → C の順で補う（重複なし）
+        const BAND_A_MAX = 0.8;
         const BAND_B_MAX = 2.5;
-        const HIGH_B_TARGET = 6;
-        const HIGH_C_TARGET = 4;
+        const BAND_A_TARGET = 14;
+        const BAND_B_TARGET = 4;
+        const BAND_C_TARGET = 2;
+        const TOTAL_TARGET = 20;
 
         const bands = { A: [], B: [], C: [] };
         for (const w of seq) {
@@ -899,18 +902,25 @@ function buildTestSequence() {
 
         const weight = (w) => SCORE_MAX - (w.score || SCORE_INIT) + SCORE_MIN;
 
-        const shuffledA = weightedRandomShuffle(bands.A, weight);
-        const shuffledB = weightedRandomShuffle(bands.B, weight);
-        const shuffledC = weightedRandomShuffle(bands.C, weight);
+        const pickedA = weightedRandomShuffle(bands.A, weight).slice(0, BAND_A_TARGET);
+        const pickedB = weightedRandomShuffle(bands.B, weight).slice(0, BAND_B_TARGET);
+        const pickedC = weightedRandomShuffle(bands.C, weight).slice(0, BAND_C_TARGET);
 
-        const takeB = Math.min(HIGH_B_TARGET, shuffledB.length);
-        const takeC = Math.min(HIGH_C_TARGET, shuffledC.length);
+        let combined = [...pickedA, ...pickedB, ...pickedC];
+        const pickedIds = new Set(combined.map((w) => String(w.id)));
 
-        const combined = [
-          ...shuffledA,
-          ...shuffledB.slice(0, takeB),
-          ...shuffledC.slice(0, takeC)
-        ];
+        // 不足分を A → B → C の順で補う（既に選ばれた単語は除外）
+        if (combined.length < TOTAL_TARGET) {
+          for (const band of [bands.A, bands.B, bands.C]) {
+            if (combined.length >= TOTAL_TARGET) break;
+            const remaining = band.filter((w) => !pickedIds.has(String(w.id)));
+            const shuffled = weightedRandomShuffle(remaining, weight);
+            const need = TOTAL_TARGET - combined.length;
+            const take = Math.min(need, shuffled.length);
+            combined.push(...shuffled.slice(0, take));
+            shuffled.slice(0, take).forEach((w) => pickedIds.add(String(w.id)));
+          }
+        }
 
         // 帯の境目がわからないよう、全体を再シャッフル
         seq = weightedRandomShuffle(combined, () => 1.0);
