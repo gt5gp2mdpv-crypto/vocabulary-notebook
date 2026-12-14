@@ -978,6 +978,34 @@ p {
   cursor: not-allowed;
 }
 
+.lookup-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.lookup-button:hover {
+  background: var(--surface-2);
+}
+
+.lookup-button:active {
+  background: var(--line);
+}
+
+.lookup-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .test-term-wrap {
   display: flex;
   gap: 8px;

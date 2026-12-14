@@ -571,6 +571,7 @@ function renderWordList() {
         <div class="flip-face flip-front">
           <span class="flip-term">${esc(w.term)}</span>
           <button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button>
+          <button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button>
           <span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span>
         </div>
         <div class="flip-face flip-back">
@@ -583,13 +584,21 @@ function renderWordList() {
 }
 
 function bindWordList() {
-  $("cardList").addEventListener("click", (e) => {
+  document.body.addEventListener("click", (e) => {
     const card = e.target.closest(".flip-card");
     if (!card) return;
     const speakerBtn = e.target.closest(".speaker-button");
     if (speakerBtn) {
       e.stopPropagation();
       speakEnglish(speakerBtn.dataset.term || "");
+      return;
+    }
+    const lookupBtn = e.target.closest(".lookup-button");
+    if (lookupBtn) {
+      e.stopPropagation();
+      const term = lookupBtn.dataset.term || "";
+      const meaning = lookupBtn.dataset.meaning || "";
+      openChatGPT(term, meaning);
       return;
     }
     const editBtn = e.target.closest('[data-act="edit"]');
@@ -601,6 +610,38 @@ function bindWordList() {
     App.sortMode = e.target.value;
     renderWordList();
   });
+}
+
+/* -------------------------------------------------------------------------
+ * ChatGPT 連携（Web版 へ遷移 + 定型文コピー）
+ * ------------------------------------------------------------------------- */
+function openChatGPT(term, meaning) {
+  const text = `英単語「${term}」について教えてください。
+
+この単語帳に登録されている意味は以下の通りです：
+${meaning || "（意味未登録）"}
+
+上記のすべての意味について、以下を日本語で教えてください。
+
+1. 由来・語源
+どの言語から来た言葉か、どのように意味が変遷してきたかを教えてください。
+
+2. 用法
+品詞や、どんな文脈・場面で使われるか、上記のそれぞれの意味に応じた使い分けや注意点があれば教えてください。
+
+3. 用例
+上記のそれぞれの意味に沿った例文を1〜2文ずつと、その和訳を教えてください。`;
+
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      window.open("https://chat.openai.com/", "_blank");
+      showToast("定型文をコピーし、ChatGPTを開きました");
+    })
+    .catch(() => {
+      window.open("https://chat.openai.com/", "_blank");
+      showToast("ChatGPTを開きました（コピーに失敗しました）");
+    });
 }
 
 async function addNewWord(wordId) {
@@ -883,9 +924,9 @@ function buildTestSequence() {
     switch (Test.filter) {
       case "low": {
         // スコア帯別・重み付きランダム出題（合計20語を目指す）
-        // 帯A: score <= 0.8（最大14語）、帯B: 0.8 < score <= 2.5（最大4語）、帯C: score > 2.5（最大2語）
+        // 帯A: score <= 1.0（最大14語）、帯B: 1.0 < score <= 2.5（最大4語）、帯C: score > 2.5（最大2語）
         // 不足分は A → B → C の順で補う（重複なし）
-        const BAND_A_MAX = 0.8;
+        const BAND_A_MAX = 1.0;
         const BAND_B_MAX = 2.5;
         const BAND_A_TARGET = 14;
         const BAND_B_TARGET = 4;
@@ -953,6 +994,15 @@ function startTest() {
     showToast("復習する単語がありません。先にテストを行ってください。");
     return;
   }
+  // テスト別画面へ遷移
+  $("deckScreen").classList.remove("active");
+  $("testScreen").classList.add("active");
+  // testRunning / testSummary を testScreen に移動
+  const testScreenContent = $("testScreenContent");
+  const testRunning = $("testRunning");
+  const testSummary = $("testSummary");
+  if (testRunning.parentElement !== testScreenContent) testScreenContent.appendChild(testRunning);
+  if (testSummary.parentElement !== testScreenContent) testScreenContent.appendChild(testSummary);
   Test.running = true;
   setPaused(false); // 前回の停止状態が残っていないようにリセット
   switchPanel(false); // テスト開始時に必ずテスト画面へ切り替え
@@ -1245,10 +1295,10 @@ function renderSummary(note) {
       <div class="summary-stat bad"><b>${unknown.length}</b><span>わからなかった</span></div>
     </div>`;
   if (partial.length) {
-    html += `<div class="summary-section"><h4>一部だけわかった（${partial.length}）</h4><ul>${partial.map((w) => `<li><b>${esc(w.term)}</b> — ${esc(w.meaning)}</li>`).join("")}</ul></div>`;
+    html += `<div class="summary-section"><h4>一部だけわかった（${partial.length}）</h4><div class="word-grid">${partial.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
   }
   if (unknown.length) {
-    html += `<div class="summary-section"><h4>わからなかった（${unknown.length}）</h4><ul>${unknown.map((w) => `<li><b>${esc(w.term)}</b> — ${esc(w.meaning)}</li>`).join("")}</ul></div>`;
+    html += `<div class="summary-section"><h4>わからなかった（${unknown.length}）</h4><div class="word-grid">${unknown.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
   }
   if (reviewCount) {
     html += `<div class="button-row"><button id="startReviewButton" class="primary-button" type="button">できなかった単語を復習する（${reviewCount}語）</button></div>`;
@@ -1290,13 +1340,15 @@ function bindGlobalEvents() {
   $("menuHome").addEventListener("click", () => {
     closeMenu(true);
     if (Test.running) finishTest(false); // テスト中に離脱したら終了処理
+    $("testScreen").classList.remove("active");
     showScreen("home");
     loadDecks();
   });
-  $("menuBackup").addEventListener("click", () => { closeMenu(true); showScreen("backup"); });
+  $("menuBackup").addEventListener("click", () => { closeMenu(true); $("testScreen").classList.remove("active"); showScreen("backup"); });
   $("menuStudyTime").addEventListener("click", () => {
     closeMenu(true);
     if (Test.running) finishTest(false); // テスト中に離脱したら終了処理
+    $("testScreen").classList.remove("active");
     showScreen("study");
     renderStudyScreen();
   });
@@ -1307,6 +1359,7 @@ function bindGlobalEvents() {
   if (backBtn) backBtn.addEventListener("click", () => {
     closeMenu(true);
     if (Test.running) finishTest(false); // テスト中に離脱したら終了処理
+    $("testScreen").classList.remove("active");
     showScreen("home");
     loadDecks();
   });
@@ -1327,10 +1380,22 @@ function bindGlobalEvents() {
     e.target.value = "";
   });
 
-  // テスト
+  // テスト（別画面へ遷移）
   $("startTestButton").addEventListener("click", () => {
-    switchPanel(false); // 必ずテストパネルを表示してから開始
     startTest();
+  });
+
+  // テスト画面の「戻る」
+  $("testBackButton").addEventListener("click", () => {
+    if (Test.running) finishTest(false);
+    $("testScreen").classList.remove("active");
+    $("deckScreen").classList.add("active");
+    const testPanel = $("testPanel");
+    const testScreenContent = $("testScreenContent");
+    const testRunning = $("testRunning");
+    const testSummary = $("testSummary");
+    if (testRunning.parentElement === testScreenContent) testPanel.appendChild(testRunning);
+    if (testSummary.parentElement === testScreenContent) testPanel.appendChild(testSummary);
   });
   $("revealButton").addEventListener("click", () => { if (Test.running) revealAnswer(); });
   $("finishTestButton").addEventListener("click", () => {

@@ -141,6 +141,20 @@
         </section>
       </section>
 
+      <!-- テスト専用別画面（テスト中はヘッダー・ツールバーを最小限に） -->
+      <section class="screen" id="testScreen">
+        <header class="topbar">
+          <button class="icon-button" id="testBackButton" type="button" aria-label="戻る">‹</button>
+          <div>
+            <p class="eyebrow">テスト</p>
+            <h1>単語テスト</h1>
+          </div>
+        </header>
+        <div id="testScreenContent" style="padding:0; margin-top:0; min-height: calc(100vh - 60px); overflow-y: auto;">
+          <!-- testRunning / testSummary は JS でここに移動 -->
+        </div>
+      </section>
+
       <section class="screen" id="backupScreen">
         <section class="panel">
           <h2>バックアップ</h2>
