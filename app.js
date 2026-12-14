@@ -1294,17 +1294,17 @@ function renderSummary(note) {
       <div class="summary-stat mid"><b>${partial.length}</b><span>一部</span></div>
       <div class="summary-stat bad"><b>${unknown.length}</b><span>わからなかった</span></div>
     </div>`;
-  if (partial.length) {
-    html += `<div class="summary-section"><h4>一部だけわかった（${partial.length}）</h4><div class="word-grid">${partial.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
-  }
-  if (unknown.length) {
-    html += `<div class="summary-section"><h4>わからなかった（${unknown.length}）</h4><div class="word-grid">${unknown.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
-  }
   const continueButtonHtml = `<button id="startContinueButton" class="primary-button" type="button">続けてテストする</button>`;
   if (reviewCount) {
     html += `<div class="button-row">${continueButtonHtml}<button id="startReviewButton" class="primary-button" type="button">できなかった単語を復習する（${reviewCount}語）</button></div>`;
   } else {
     html += `<div class="button-row">${continueButtonHtml}</div>`;
+  }
+  if (partial.length) {
+    html += `<div class="summary-section"><h4>一部だけわかった（${partial.length}）</h4><div class="word-grid">${partial.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
+  }
+  if (unknown.length) {
+    html += `<div class="summary-section"><h4>わからなかった（${unknown.length}）</h4><div class="word-grid">${unknown.map((w) => `<div class="flip-card" data-id="${esc(w.id)}"><div class="flip-inner"><div class="flip-face flip-front"><span class="flip-term">${esc(w.term)}</span><button class="speaker-button" type="button" data-term="${esc(w.term)}" title="発音">🔊</button><button class="lookup-button" type="button" data-term="${esc(w.term)}" data-meaning="${esc(w.meaning || "")}" title="由来・語源・用法を調べる">🔍</button><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div><div class="flip-face flip-back"><span class="flip-meaning">${w.meaning ? esc(w.meaning) : "<i>（意味なし）</i>"}</span><span class="flip-score">score ${(w.score||SCORE_INIT).toFixed(2)}</span></div></div></div>`).join("")}</div></div>`;
   }
   html += `<p class="muted">一覧タブからスコアを確認できます。</p>`;
   $("testSummary").innerHTML = html;
